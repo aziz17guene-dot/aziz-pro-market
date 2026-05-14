@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aziz-Pro - Gestion Boutique</title>
+    
+    <!-- PWA Meta Tags -->
+    <link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="%232563eb"/><stop offset="1" stop-color="%230f172a"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(%23g)"/><path d="M14 26h36l-3 22a4 4 0 0 1-4 3.5H21a4 4 0 0 1-4-3.5L14 26z" fill="%23fbbf24"/><path d="M22 26v-6a10 10 0 0 1 20 0v6" fill="none" stroke="%23fbbf24" stroke-width="3.5" stroke-linecap="round"/><text x="32" y="46" font-family="Inter,Arial" font-size="14" font-weight="900" text-anchor="middle" fill="%230f172a">AZ</text></svg>'>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Aziz-Pro">
+    <link rel="apple-touch-icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="%232563eb"/><path d="M42 78h108l-9 66a12 12 0 0 1-12 10.5H63a12 12 0 0 1-12-10.5L42 78z" fill="%23fbbf24"/><path d="M66 78v-18a30 30 0 0 1 60 0v18" fill="none" stroke="%23fbbf24" stroke-width="10.5" stroke-linecap="round"/></svg>'>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js"></script>
+
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- UI & Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- React -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Data & Reports -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc; 
+            color: #0f172a;
+            overflow: hidden;
+        }
+        
+        html, body { 
+            margin: 0; 
+            padding: 0; 
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        #root {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+        
+        .custom-scroll::-webkit-scrollbar { 
+            width: 4px; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb { 
+            background: #cbd5e1; 
+            border-radius: 10px; 
+        }
+
+        @media print {
+            @page { 
+                margin: 0; 
+                size: auto; 
+            }
+            
+            html, body { 
+                background: white !important; 
+                margin: 0 !important; 
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            #root {
+                display: block !important;
+                height: auto !important;
+                width: 100% !important;
+            }
+
+            nav, main, header, .print\:hidden, button, .receipt-buttons { 
+                display: none !important; 
+                visibility: hidden !important;
+            }
+
+            .receipt-modal-container {
+                display: block !important;
+                visibility: visible !important;
+                position: static !important;
+                width: 100% !important;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                z-index: auto !important;
+            }
+
+            .receipt-modal-container > div {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                border-radius: 0 !important;
+                padding: 5mm !important;
+            }
+
+            .receipt-content, .receipt-content * {
+                color: black !important;
+                visibility: visible !important;
+            }
+        }
+
+        .loading-spinner {
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Prévention de sélection accidentelle */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+        // ============================================================
+        // ===== UTILITAIRES CRITIQUES =====
+        // ============================================================
+
+        // Fonction utilitaire pour arrondir correctement
+        const roundTo = (val, decimals = 2) => {
+            if (!Number.isFinite(val)) return 0;
+            return Number(Math.round(val * Math.pow(10, decimals)) / Math.pow(10, decimals));
+        };
+
+        // Fonction hash pour mots de passe
+        const hashPwd = (pwd) => {
+            let hash = 0;
+            for (let i = 0; i < pwd.length; i++) {
+                const char = pwd.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash).toString(36);
+        };
+
+        // ============================================================
+        // ===== GESTION DE STOCK CORRIGÉE =====
+        // ============================================================
+        
+        class StockManager {
+            constructor(product) {
+                this.product = product;
+                this.baseStock = Number(product.stock) || 0;
+                this.baseUnit = product.baseUnit || 'Unité';
+                this.variants = product.variants || [];
+            }
+
+            // Validation stricte du stock
+            canSell(variant, quantity) {
+                if (!variant || quantity <= 0) return false;
+                const requiredStock = roundTo(variant.coefficient * quantity);
+                return this.baseStock >= requiredStock - 0.001; // Petite marge pour arrondi
+            }
+
+            // Déduction de stock - retourne nouveau stock ou null si erreur
+            deduct(variant, quantity) {
+                if (!this.canSell(variant, quantity)) return null;
+                const consumed = roundTo(variant.coefficient * quantity);
+                return roundTo(this.baseStock - consumed);
+            }
+
+            // Ajout de stock (réapprovisionnement)
+            add(quantity) {
+                return roundTo(this.baseStock + quantity);
+            }
+
+            // Obtenir décomposition du stock
+            getBreakdown() {
+                const stock = this.baseStock;
+                if (stock < 0) return { error: true, text: 'Stock négatif!' };
+
+                // Trouver la plus petite sous-unité
+                const subVariants = this.variants
+                    .filter(v => Number(v.coefficient) > 0 && Number(v.coefficient) < 1)
+                    .sort((a, b) => Number(a.coefficient) - Number(b.coefficient));
+
+                if (!subVariants.length) {
+                    return {
+                        error: false,
+                        wholes: roundTo(stock),
+                        wholeLabel: this.baseUnit,
+                        subs: 0,
+                        subLabel: '',
+                        text: `${roundTo(stock)} ${this.baseUnit}`
+                    };
+                }
+
+                const smallestSub = subVariants[0];
+                const smallCoef = Number(smallestSub.coefficient);
+                const wholes = Math.floor(stock + 0.0001);
+                const frac = roundTo(stock - wholes);
+                const subs = roundTo(frac / smallCoef);
+
+                const text = subs > 0
+                    ? `${wholes} ${this.baseUnit} + ${roundTo(subs)} ${smallestSub.label}`
+                    : `${wholes} ${this.baseUnit}`;
+
+                return {
+                    error: false,
+                    wholes,
+                    wholeLabel: this.baseUnit,
+                    subs: roundTo(subs),
+                    subLabel: smallestSub.label,
+                    text
+                };
+            }
+
+            // Convertir entre unités
+            convert(fromVariant, toVariant, quantity) {
+                if (!fromVariant || !toVariant) return 0;
+                const baseQty = roundTo(quantity * Number(fromVariant.coefficient));
+                return roundTo(baseQty / Number(toVariant.coefficient));
+            }
+        }
+
+        // ============================================================
+        // ===== ICON COMPONENT =====
+        // ============================================================
+        const Icon = ({ name, size = 18, className = "" }) => {
+            const ref = useRef(null);
+            useEffect(() => { 
+                if (lucide && ref.current) {
+                    try {
+                        lucide.createIcons({ 
+                            attrs: { "stroke-width": 2.5, width: size, height: size }, 
+                            nameMap: { [name]: ref.current } 
+                        }); 
+                    } catch (e) {
+                        console.warn(`Icon ${name} failed:`, e);
+                    }
+                }
+            }, [name, size]);
+            return <i data-lucide={name} className={className} ref={ref}></i>;
+        };
+
+        // ============================================================
+        // ===== SERVICE WORKER REGISTRATION =====
+        // ============================================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(err => {
+                    console.log('[SW] Enregistrement échoué (mode offline OK):', err);
+                });
+            });
+        }
+
+        // ============================================================
+        // ===== PWA INSTALL PROMPT =====
+        // ============================================================
+        window.__deferredInstall = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.__deferredInstall = e;
+            window.dispatchEvent(new CustomEvent('aziz-install-available'));
+        });
+
+        // ============================================================
+        // ===== CLOUD STORAGE (Supabase + Cache Local) =====
+        // ============================================================
+        const SUPA_URL = 'https://jbkiynskxkgmdasmgvmj.supabase.co';
+        const SUPA_KEY = 'sb_publishable_Koqd9ujplxq_l5FDm7QAvQ_AV_1yY5d';
+        const supa = (window.supabase && window.supabase.createClient)
+            ? window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+            : null;
+
+        const KEYS = { 
+            PRODUCTS: 'ma_market_p_v4', 
+            SALES: 'ma_market_s_v4', 
+            EXPENSES: 'ma_market_e_v4', 
+            SHOP: 'ma_market_shop_v4', 
+            USERS: 'ma_market_users_v4', 
+            CURRENT_USER: 'ma_market_current_user_v4', 
+            SUPPLIERS: 'ma_market_sup_v4', 
+            PURCHASES: 'ma_market_pur_v4', 
+            CUSTOMERS: 'ma_market_cust_v4', 
+            AUDIT: 'ma_market_audit_v4', 
+            SHOPS: 'ma_market_shops_v4', 
+            CURRENT_SHOP: 'ma_market_currshop_v4',
+            SYNC_STATE: 'ma_market_sync_state_v4'
+        };
+
+        const ALL_PERMS = ['pos','stock_view','stock_edit','history_all','expenses','debt','reports','suppliers','customers','employees','settings','audit'];
+        const DEFAULT_EMP_PERMS = ['pos','stock_view','history_own'];
+
+        const storage = {
+            get: (k, def = []) => {
+                try {
+                    const item = localStorage.getItem(k);
+                    return item ? JSON.parse(item) : (typeof def === 'function' ? def() : def);
+                } catch (e) {
+                    console.warn(`[Storage] Erreur lecture ${k}:`, e);
+                    return typeof def === 'function' ? def() : def;
+                }
+            },
+            set: (k, v) => {
+                try {
+                    localStorage.setItem(k, JSON.stringify(v));
+                    return true;
+                } catch (e) {
+                    console.warn(`[Storage] Erreur écriture ${k}:`, e);
+                    return false;
+                }
+            },
+            remove: (k) => {
+                try {
+                    localStorage.removeItem(k);
+                    return true;
+                } catch (e) {
+                    console.warn(`[Storage] Erreur suppression ${k}:`, e);
+                    return false;
+                }
+            }
+        };
+
+        // ============================================================
+        // ===== CLOUD SYNC MANAGER =====
+        // ============================================================
+        const Cloud = (() => {
+            let status = supa ? (navigator.onLine ? 'idle' : 'offline') : 'unavailable';
+            let lastError = null;
+            let lastSync = null;
+            let lastPull = null;
+            const listeners = new Set();
+
+            const getState = () => ({ 
+                status, 
+                lastError, 
+                lastSync, 
+                lastPull, 
+                online: navigator.onLine, 
+                available: !!supa 
+            });
+            
+            const emit = () => {
+                listeners.forEach(fn => {
+                    try { fn(getState()); } catch (e) {
+                        console.warn('[Cloud] Erreur listener:', e);
+                    }
+                });
+            };
+            
+            const setStatus = (s, err) => { 
+                status = s; 
+                lastError = err || null; 
+                emit(); 
+            };
+
+            function subscribe(fn) { 
+                listeners.add(fn); 
+                fn(getState()); 
+                return () => listeners.delete(fn); 
+            }
+
+            async function doPush(shopId) {
+                if (!supa) throw new Error('Cloud non disponible');
+                
+                const payload = {};
+                ['PRODUCTS','SALES','EXPENSES','SUPPLIERS','PURCHASES','CUSTOMERS','AUDIT','USERS','SHOP','SHOPS'].forEach(k => {
+                    payload[k] = storage.get(KEYS[k], null);
+                });
+
+                const now = new Date().toISOString();
+                const { error } = await supa.from('aziz_pro_data').upsert(
+                    { shop_id: shopId, data: payload, updated_at: now },
+                    { onConflict: 'shop_id' }
+                );
+                
+                if (error) throw error;
+                lastSync = now;
+                emit();
+            }
+
+            async function doPull(shopId) {
+                if (!supa) throw new Error('Cloud non disponible');
+                
+                const { data, error } = await supa.from('aziz_pro_data')
+                    .select('data,updated_at')
+                    .eq('shop_id', shopId)
+                    .single();
+
+                if (error && error.code !== 'PGRST116') throw error;
+                if (!data?.data) return null;
+
+                Object.entries(data.data).forEach(([k, v]) => {
+                    if (v !== null && KEYS[k]) {
+                        storage.set(KEYS[k], v);
+                    }
+                });
+
+                lastPull = data.updated_at;
+                emit();
+                return data.updated_at;
+            }
+
+            const push = async (shopId) => {
+                try {
+                    setStatus('pushing');
+                    await doPush(shopId);
+                    setStatus('idle');
+                } catch (e) {
+                    console.error('[Cloud Push]:', e);
+                    setStatus('error', `Push échoué: ${e.message}`);
+                }
+            };
+
+            const pull = async (shopId) => {
+                try {
+                    setStatus('pulling');
+                    const ts = await doPull(shopId);
+                    setStatus('idle');
+                    return ts;
+                } catch (e) {
+                    console.error('[Cloud Pull]:', e);
+                    setStatus('error', `Pull échoué: ${e.message}`);
+                    return null;
+                }
+            };
+
+            return { subscribe, push, pull, getState };
+        })();
+
+        // ============================================================
+        // ===== GESTION BARCODE =====
+        // ============================================================
+        const Barcode = ({ value, height = 50, displayValue = true, className = '' }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (!ref.current || !value || !window.JsBarcode) return;
+                try {
+                    window.JsBarcode(ref.current, String(value), {
+                        format: 'CODE128', 
+                        height, 
+                        displayValue,
+                        fontSize: 12, 
+                        margin: 4, 
+                        background: '#ffffff'
+                    });
+                } catch (e) { 
+                    console.warn(`[Barcode] Code ${value} invalide`);
+                }
+            }, [value, height, displayValue]);
+            if (!value) return null;
+            return <svg ref={ref} className={className}></svg>;
+        };
+
+        const generateBarcode = () => {
+            const base = ('200' + Date.now().toString().slice(-9)).slice(0, 12);
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                sum += Number(base[i]) * (i % 2 === 0 ? 1 : 3);
+            }
+            const check = (10 - (sum % 10)) % 10;
+            return base + check;
+        };
+
+        // ============================================================
+        // ===== PRODUITS INITIAUX =====
+        // ============================================================
+        const INITIAL_PRODUCTS = [
+            { 
+                id: '1', 
+                name: 'Huile Dinor', 
+                category: 'Alimentaire', 
+                purchasePrice: 900, 
+                salePrice: 1100, 
+                stock: 50, 
+                baseUnit: 'Litre', 
+                minStock: 10, 
+                barcode: '2000000001',
+                expiryDate: '2026-12-31',
+                variants: [
+                    { id: 'v1', label: '1 Litre', coefficient: 1, price: 1100 }, 
+                    { id: 'v2', label: 'Demi-Litre', coefficient: 0.5, price: 600 },
+                    { id: 'v3', label: 'Quart-Litre', coefficient: 0.25, price: 350 }
+                ] 
+            },
+            { 
+                id: '2', 
+                name: 'Riz Parfumé', 
+                category: 'Alimentaire', 
+                purchasePrice: 18000, 
+                salePrice: 21000, 
+                stock: 20, 
+                baseUnit: 'Sac (50kg)', 
+                minStock: 5, 
+                barcode: '2000000002',
+                expiryDate: '2027-06-30',
+                variants: [
+                    { id: 'v1', label: 'Sac (50kg)', coefficient: 1, price: 21000 }, 
+                    { id: 'v2', label: 'Demi-Sac (25kg)', coefficient: 0.5, price: 10500 },
+                    { id: 'v3', label: 'Quart-Sac (12.5kg)', coefficient: 0.25, price: 5250 },
+                    { id: 'v4', label: 'Le Kilo', coefficient: 0.02, price: 450 },
+                    { id: 'v5', label: 'Demi-Kilo', coefficient: 0.01, price: 225 }
+                ] 
+            }
+        ];
+
+        // ============================================================
+        // ===== COMPOSANT PRINCIPAL APP =====
+        // ============================================================
+        function App() {
+            const [view, setView] = useState('dashboard');
+            const [menuOpen, setMenuOpen] = useState(false);
+            const [products, setProducts] = useState(() => storage.get(KEYS.PRODUCTS, INITIAL_PRODUCTS));
+            const [sales, setSales] = useState(() => storage.get(KEYS.SALES, []));
+            const [expenses, setExpenses] = useState(() => storage.get(KEYS.EXPENSES, []));
+            const [shop, setShop] = useState(() => storage.get(KEYS.SHOP, null));
+            const [autoPrint, setAutoPrint] = useState(() => storage.get('ma_market_autoprint_v4', false));
+            const [logs, setLogs] = useState(() => storage.get('ma_market_logs_v4', []));
+            const [activities, setActivities] = useState(() => storage.get('ma_market_activity_v4', []));
+            const [globalReceipt, setGlobalReceipt] = useState(null);
+            const [users, setUsers] = useState(() => storage.get(KEYS.USERS, []));
+            const [currentUser, setCurrentUser] = useState(() => storage.get(KEYS.CURRENT_USER, null));
+            const [suppliers, setSuppliers] = useState(() => storage.get(KEYS.SUPPLIERS, []));
+            const [purchases, setPurchases] = useState(() => storage.get(KEYS.PURCHASES, []));
+            const [customers, setCustomers] = useState(() => storage.get(KEYS.CUSTOMERS, []));
+            const [audit, setAudit] = useState(() => storage.get(KEYS.AUDIT, []));
+            const [shops, setShops] = useState(() => storage.get(KEYS.SHOPS, []));
+            const [cloudState, setCloudState] = useState(() => Cloud.getState());
+
+            // Sauvegarde localStorage avec debounce
+            useEffect(() => { storage.set(KEYS.PRODUCTS, products); }, [products]);
+            useEffect(() => { storage.set(KEYS.SALES, sales); }, [sales]);
+            useEffect(() => { storage.set(KEYS.EXPENSES, expenses); }, [expenses]);
+            useEffect(() => { storage.set(KEYS.SHOP, shop); }, [shop]);
+            useEffect(() => { storage.set('ma_market_autoprint_v4', autoPrint); }, [autoPrint]);
+            useEffect(() => { storage.set('ma_market_logs_v4', logs); }, [logs]);
+            useEffect(() => { storage.set('ma_market_activity_v4', activities); }, [activities]);
+            useEffect(() => { storage.set(KEYS.USERS, users); }, [users]);
+            useEffect(() => { storage.set(KEYS.CURRENT_USER, currentUser); }, [currentUser]);
+            useEffect(() => { storage.set(KEYS.SUPPLIERS, suppliers); }, [suppliers]);
+            useEffect(() => { storage.set(KEYS.PURCHASES, purchases); }, [purchases]);
+            useEffect(() => { storage.set(KEYS.CUSTOMERS, customers); }, [customers]);
+            useEffect(() => { storage.set(KEYS.AUDIT, audit); }, [audit]);
+            useEffect(() => { storage.set(KEYS.SHOPS, shops); }, [shops]);
+
+            // Cloud sync subscription
+            useEffect(() => {
+                const unsub = Cloud.subscribe(state => setCloudState(state));
+                return unsub;
+            }, []);
+
+            // Permissioni et contrôle d'accès
+            const isEmployee = currentUser && currentUser.role === 'employee';
+            const userPerms = currentUser ? (currentUser.role === 'admin' ? ALL_PERMS : (currentUser.permissions || DEFAULT_EMP_PERMS)) : [];
+            const can = (p) => userPerms.includes(p);
+
+            const logAudit = useCallback((action, details = '') => {
+                const newEntry = { 
+                    id: Date.now(), 
+                    date: new Date().toISOString(), 
+                    userId: currentUser?.id, 
+                    userName: currentUser?.name || 'Système', 
+                    action, 
+                    details 
+                };
+                setAudit(prev => [newEntry, ...prev].slice(0, 2000));
+            }, [currentUser]);
+
+            const onSale = useCallback((s) => {
+                const stamped = { 
+                    ...s, 
+                    sellerId: currentUser?.id || null, 
+                    sellerName: currentUser?.name || 'Admin', 
+                    sellerRole: currentUser?.role || 'admin' 
+                };
+                
+                setSales([stamped, ...sales]);
+                setLogs(prev => [{ 
+                    date: stamped.date, 
+                    profit: stamped.profit, 
+                    total: stamped.total, 
+                    sellerName: stamped.sellerName 
+                }, ...prev]);
+                setActivities(prev => [{ ...stamped, logId: Date.now() }, ...prev]);
+
+                // Mise à jour du stock - CORRIGÉE
+                setProducts(prev => prev.map(p => {
+                    const item = stamped.items.find(it => it.pid === p.id);
+                    if (!item) return p;
+                    
+                    const newStock = roundTo(p.stock - item.qtyBase);
+                    if (newStock < 0) {
+                        console.warn(`[Sale] Stock négatif pour ${p.name}!`);
+                        return p;
+                    }
+                    return { ...p, stock: newStock };
+                }));
+
+                // Fidélité client
+                if (stamped.customerId) {
+                    const pts = Math.floor(stamped.total / 1000);
+                    setCustomers(prev => prev.map(c => 
+                        c.id === stamped.customerId 
+                            ? { 
+                                ...c, 
+                                points: roundTo((c.points || 0) + pts), 
+                                totalSpent: roundTo((c.totalSpent || 0) + stamped.total), 
+                                lastVisit: stamped.date 
+                            } 
+                            : c
+                    ));
+                }
+
+                logAudit('VENTE', `#${stamped.num} - ${stamped.total} F${stamped.payMethod==='credit'?' (CRÉDIT)':''}`);
+                setGlobalReceipt({ ...stamped, _auto: autoPrint });
+            }, [sales, currentUser, autoPrint, logAudit]);
+
+            const addProduct = useCallback((p) => { 
+                if (!p.name || p.purchasePrice < 0 || p.salePrice < 0) {
+                    alert('Produit invalide');
+                    return false;
+                }
+                setProducts([p, ...products]); 
+                logAudit('PRODUIT_AJOUT', p.name);
+                return true;
+            }, [products, logAudit]);
+
+            const updateProduct = useCallback((p) => { 
+                if (!p.name || p.purchasePrice < 0 || p.salePrice < 0) {
+                    alert('Produit invalide');
+                    return false;
+                }
+                setProducts(prev => prev.map(x => x.id === p.id ? p : x)); 
+                logAudit('PRODUIT_MODIF', p.name);
+                return true;
+            }, [logAudit]);
+
+            const receivePurchase = useCallback((po) => {
+                // Augmente le stock et calcule prix moyen pondéré
+                setProducts(prev => prev.map(p => {
+                    const line = po.items.find(i => i.pid === p.id);
+                    if (!line) return p;
+                    
+                    const oldStock = Number(p.stock) || 0;
+                    const oldVal = oldStock * (Number(p.purchasePrice) || 0);
+                    const newVal = line.qty * line.unitCost;
+                    const totStock = roundTo(oldStock + line.qty);
+                    const avgCost = totStock > 0 ? Math.round((oldVal + newVal) / totStock) : line.unitCost;
+                    
+                    return { ...p, stock: totStock, purchasePrice: avgCost };
+                }));
+                
+                setPurchases(prev => [{ 
+                    ...po, 
+                    id: Date.now(), 
+                    date: new Date().toISOString(), 
+                    receivedBy: currentUser?.name 
+                }, ...prev]);
+                
+                logAudit('REAPPRO', `${po.supplierName} - ${po.items.length} ligne(s)`);
+            }, [currentUser, logAudit]);
+
+            const navigate = useCallback((v) => { 
+                setView(v); 
+                setMenuOpen(false); 
+            }, []);
+
+            const logout = useCallback(() => { 
+                logAudit('LOGOUT'); 
+                setCurrentUser(null); 
+                setView('dashboard'); 
+            }, [logAudit]);
+
+            // Redirect logic
+            if (!shop) return <ShopSetup onComplete={(s) => { setShop(s); setShops([s]); }} storage={storage} />;
+            if (!users.length) return <FirstAdminSetup onComplete={(u) => { setUsers([u]); setCurrentUser(u); }} />;
+            if (!currentUser) return <AuthScreen users={users} onLogin={(u)=>{ setCurrentUser(u); }} shop={shop} />;
+
+            const visibleSales = (isEmployee && !can('history_all')) ? sales.filter(s => s.sellerId === currentUser.id) : sales;
+            const visibleActivities = (isEmployee && !can('history_all')) ? activities.filter(a => a.sellerId === currentUser.id) : activities;
+            const allowedViews = ['pos','stock','history','activities','suppliers','customers','expenses','debt','reports','employees','settings','audit','dashboard'];
+            const viewPermMap = { dashboard:'reports', pos:'pos', stock:'stock_view', history:'pos', expenses:'expenses', debt:'debt', reports:'reports', employees:'employees', settings:'settings', suppliers:'suppliers', customers:'customers', audit:'audit', activities:'pos' };
+            const canSeeView = (v) => currentUser.role === 'admin' || can(viewPermMap[v] || v);
+            const effectiveView = canSeeView(view) ? view : 'pos';
+
+            return (
+                <div className="min-h-screen flex flex-col md:flex-row relative bg-slate-50">
+                    {menuOpen && <div onClick={() => setMenuOpen(false)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] md:hidden" />}
+
+                    <nav className={`fixed inset-y-0 left-0 w-64 bg-slate-900 p-4 flex flex-col gap-1 border-r border-slate-800 z-[100] transition-transform duration-300 md:relative md:translate-x-0 ${menuOpen ? 'translate-x-0' : '-translate-x-full'} print:hidden text-slate-400 overflow-y-auto`}>
+                        <div className="p-4 mb-4 bg-slate-800/50 rounded-2xl border border-slate-700/50 flex justify-between items-center gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                {shop?.logo
+                                    ? <img src={shop.logo} alt="logo" className="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0" />
+                                    : <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black shrink-0"><Icon name="store" size={22}/></div>}
+                                <div className="min-w-0">
+                                    <h1 className="text-white font-black text-base truncate">{shop?.name || 'AZIZ-PRO'}</h1>
+                                    <p className="text-[9px] font-bold text-blue-400 uppercase tracking-widest">Gestion Boutique</p>
+                                </div>
+                            </div>
+                            <button onClick={() => setMenuOpen(false)} className="md:hidden text-white shrink-0"><Icon name="x" /></button>
+                        </div>
+
+                        <div className={`p-3 mb-4 rounded-2xl border flex items-center gap-3 ${isEmployee ? 'bg-amber-900/30 border-amber-700/40' : 'bg-emerald-900/30 border-emerald-700/40'}`}>
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white ${isEmployee ? 'bg-amber-600' : 'bg-emerald-600'}`}>
+                                <Icon name={isEmployee ? 'user' : 'shield'} size={18} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{isEmployee ? 'Caissier' : 'Administrateur'}</p>
+                                <p className="text-white font-bold text-sm truncate">{currentUser.name}</p>
+                            </div>
+                            <button onClick={logout} title="Déconnexion" className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg"><Icon name="log-out" size={16}/></button>
+                        </div>
+
+                        {canSeeView('dashboard') && <NavItem active={effectiveView==='dashboard'} icon="layout-dashboard" label="Tableau de Bord" onClick={()=>navigate('dashboard')} />}
+                        {canSeeView('pos') && <NavItem active={effectiveView==='pos'} icon="shopping-cart" label="Caisse (Ventes)" onClick={()=>navigate('pos')} />}
+                        {canSeeView('stock') && <NavItem active={effectiveView==='stock'} icon="package" label={can('stock_edit')||currentUser.role==='admin' ? "Stock & Produits" : "Consulter Stock"} onClick={()=>navigate('stock')} badge={products.filter(p => p.stock <= p.minStock).length} />}
+                        {canSeeView('suppliers') && <NavItem active={effectiveView==='suppliers'} icon="truck" label="Fournisseurs" onClick={()=>navigate('suppliers')} />}
+                        {canSeeView('history') && <NavItem active={effectiveView==='history'} icon="history" label={isEmployee && !can('history_all') ? "Mes Ventes" : "Historique"} onClick={()=>navigate('history')} />}
+                        {canSeeView('expenses') && <NavItem active={effectiveView==='expenses'} icon="credit-card" label="Dépenses" onClick={()=>navigate('expenses')} />}
+                        {canSeeView('debt') && <NavItem active={effectiveView==='debt'} icon="coins" label="Dettes Clients" onClick={()=>navigate('debt')} />}
+                        {canSeeView('customers') && <NavItem active={effectiveView==='customers'} icon="user-circle" label="Clients & Fidélité" onClick={()=>navigate('customers')} />}
+                        {canSeeView('reports') && <NavItem active={effectiveView==='reports'} icon="bar-chart-3" label="Bilans & Inventaire" onClick={()=>navigate('reports')} />}
+                        {canSeeView('activities') && <NavItem active={effectiveView==='activities'} icon="list-checks" label={isEmployee ? "Mes Reçus" : "Journal d'Activité"} onClick={()=>navigate('activities')} />}
+                        {canSeeView('audit') && <NavItem active={effectiveView==='audit'} icon="shield-check" label="Audit" onClick={()=>navigate('audit')} />}
+                        {canSeeView('employees') && <NavItem active={effectiveView==='employees'} icon="users" label="Employés" onClick={()=>navigate('employees')} />}
+                        {canSeeView('settings') && <NavItem active={effectiveView==='settings'} icon="settings" label="Paramètres" onClick={()=>navigate('settings')} />}
+                        
+                        {/* Cloud Sync Status */}
+                        {cloudState.available && (
+                            <div className="mt-auto pt-4 border-t border-slate-700">
+                                <div className={`text-[9px] font-bold uppercase tracking-widest p-2 rounded text-center ${
+                                    cloudState.status === 'idle' ? 'bg-emerald-900/40 text-emerald-300' :
+                                    cloudState.status === 'error' ? 'bg-red-900/40 text-red-300' :
+                                    'bg-blue-900/40 text-blue-300'
+                                }`}>
+                                    {cloudState.status === 'idle' ? '✓ Synchro OK' : cloudState.status === 'error' ? '✗ Erreur' : '○ Synchro...'}
+                                </div>
+                            </div>
+                        )}
+                    </nav>
+
+                    <main className="flex-1 h-screen overflow-y-auto p-4 md:p-8 custom-scroll bg-slate-50 relative print:hidden">
+                        <header className="flex md:hidden items-center justify-between p-2 mb-4 bg-white rounded-2xl border border-slate-100 shadow-sm sticky top-0 z-40">
+                             <button onClick={() => setMenuOpen(true)} className="p-3 bg-slate-900 text-white rounded-xl"><Icon name="menu" /></button>
+                             <div className="text-right">
+                                <h3 className="text-xs font-black uppercase tracking-tighter">{shop.name}</h3>
+                                <p className="text-[8px] font-bold text-blue-500 uppercase">{currentUser.name} • {effectiveView}</p>
+                             </div>
+                        </header>
+
+                        {effectiveView === 'dashboard' && canSeeView('dashboard') && <Dashboard products={products} sales={sales} expenses={expenses} />}
+                        {effectiveView === 'pos' && <POS products={products} onSale={onSale} autoPrint={autoPrint} setAutoPrint={setAutoPrint} customers={customers} setCustomers={setCustomers} />}
+                        {effectiveView === 'stock' && <Stock items={products} onAdd={addProduct} onEdit={updateProduct} onDelete={id => { setProducts(p => p.filter(x => x.id !== id)); logAudit('PRODUIT_SUPPR', id); }} onGoToSale={() => setView('pos')} readOnly={!can('stock_edit') && currentUser.role !== 'admin'} />}
+                        {effectiveView === 'suppliers' && canSeeView('suppliers') && <Suppliers suppliers={suppliers} setSuppliers={setSuppliers} purchases={purchases} products={products} onReceive={receivePurchase} />}
+                        {effectiveView === 'history' && <History sales={visibleSales} setSales={setSales} setProducts={setProducts} onPrint={setGlobalReceipt} readOnly={isEmployee} />}
+                        {effectiveView === 'expenses' && canSeeView('expenses') && <Expenses list={expenses} set={setExpenses} />}
+                        {effectiveView === 'debt' && canSeeView('debt') && <Debt sales={sales} setSales={setSales} />}
+                        {effectiveView === 'customers' && canSeeView('customers') && <Customers customers={customers} setCustomers={setCustomers} sales={sales} />}
+                        {effectiveView === 'reports' && canSeeView('reports') && <Reports sales={sales} expenses={expenses} products={products} logs={logs} users={users} />}
+                        {effectiveView === 'activities' && <ActivityLogs activities={visibleActivities} logs={isEmployee ? logs.filter(l => l.sellerName === currentUser.name) : logs} onPrint={setGlobalReceipt} showSeller={!isEmployee} />}
+                        {effectiveView === 'audit' && canSeeView('audit') && <AuditLog data={audit} />}
+                        {effectiveView === 'employees' && canSeeView('employees') && <EmployeeManager users={users} setUsers={setUsers} currentUser={currentUser} />}
+                        {effectiveView === 'settings' && canSeeView('settings') && <Settings shop={shop} setShop={setShop} shops={shops} setShops={setShops} products={products} sales={sales} expenses={expenses} logs={logs} activities={activities} customers={customers} suppliers={suppliers} purchases={purchases} audit={audit} currentUser={currentUser} logout={logout} />}
+                    </main>
+
+                    {globalReceipt && <ReceiptModal data={globalReceipt} onClose={() => setGlobalReceipt(null)} shop={shop} />}
+                </div>
+            );
+        }
+
+        // ============================================================
+        // ===== COMPOSANTS DÉTAILLÉS =====
+        // ============================================================
+
+        function NavItem({ active, icon, label, onClick, badge }) {
+            return (
+                <button onClick={onClick} className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-bold transition-all active:scale-95 ${active ? 'bg-blue-600 text-white shadow-lg' : 'hover:bg-slate-800'} relative`}>
+                    <Icon name={icon} /> {label}
+                    {badge > 0 && <span className="absolute right-2 top-1/2 -translate-y-1/2 bg-red-600 text-[8px] text-white px-2 py-1 rounded-full">{badge}</span>}
+                </button>
+            );
+        }
+
+        function Dashboard({ products, sales, expenses }) {
+            const active = sales.filter(s => s.status === 'active' || !s.status);
+            const totalRec = active.reduce((s, x) => s + (x.total || 0), 0);
+            const profitTotal = active.reduce((s, x) => s + (x.profit || 0), 0);
+            const totalExp = expenses.reduce((s, x) => s + (x.amount || 0), 0);
+
+            return (
+                <div className="space-y-6 fade-in">
+                    <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Tableau de Bord</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                        <StatCard label="Recettes Totales" val={`${roundTo(totalRec).toLocaleString()} F`} color="text-green-600" bg="bg-green-100" icon="trending-up" />
+                        <StatCard label="Bénéfice Net" val={`${roundTo(profitTotal - totalExp).toLocaleString()} F`} color="text-blue-600" bg="bg-blue-100" icon="wallet" />
+                        <StatCard label="Dépenses" val={`${roundTo(totalExp).toLocaleString()} F`} color="text-red-500" bg="bg-red-100" icon="credit-card" />
+                        <StatCard label="Dettes à Recouvrer" val={`${roundTo(sales.filter(s => s.payMethod === 'credit' && (s.status === 'active' || !s.status)).reduce((s,x)=>s+(x.total||0), 0)).toLocaleString()} F`} color="text-orange-600" bg="bg-orange-100" icon="coins" />
+                        <StatCard label="Alertes Stock" val={products.filter(p => p.stock <= (p.minStock || 5)).length} color="text-orange-600" bg="bg-orange-100" icon="alert-triangle" />
+                    </div>
+                </div>
+            );
+        }
+
+        function StatCard({ label, val, color, bg, icon }) {
+            return (
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{label}</p>
+                        <p className={`text-2xl font-black ${color}`}>{val}</p>
+                    </div>
+                    <div className={`p-3 rounded-xl ${bg} ${color}`}><Icon name={icon} /></div>
+                </div>
+            );
+        }
+
+        // === POS COMPONENT ===
+        function POS({ products, onSale, autoPrint, setAutoPrint, customers = [], setCustomers }) {
+            const [search, setSearch] = useState('');
+            const [cart, setCart] = useState([]);
+            const [payMethod, setPayMethod] = useState('cash');
+            const [customer, setCustomer] = useState('');
+            const [customerId, setCustomerId] = useState('');
+            const [received, setReceived] = useState('');
+            const [mobileAmount, setMobileAmount] = useState('');
+            const [mobileProvider, setMobileProvider] = useState('Wave');
+            const [discount, setDiscount] = useState('');
+            const [scanning, setScanning] = useState(false);
+            const [error, setError] = useState('');
+
+            const filtered = products.filter(p => {
+                const q = search.toLowerCase();
+                return !q || p.name.toLowerCase().includes(q) || (p.barcode||'').includes(q);
+            });
+
+            const subtotal = cart.reduce((s, it) => s + roundTo(it.price * it.q), 0);
+            const discountVal = Math.max(0, Number(discount) || 0);
+            const totalAmount = roundTo(subtotal - discountVal);
+            const cashPart = Math.max(0, Number(received) || 0);
+            const mobilePart = Math.max(0, Number(mobileAmount) || 0);
+            const totalPaid = (payMethod === 'mixed') ? roundTo(cashPart + mobilePart) : (payMethod === 'cash' ? cashPart : (payMethod === 'mobile' ? mobilePart : 0));
+            const changeAmount = (payMethod === 'cash' || payMethod === 'mixed') ? Math.max(0, roundTo(totalPaid - totalAmount)) : 0;
+
+            const addToCart = (p, v) => {
+                setError('');
+                const manager = new StockManager(p);
+                if (!manager.canSell(v, 1)) {
+                    setError(`Stock insuffisant pour ${p.name}`);
+                    return;
+                }
+                
+                setCart(prev => {
+                    const existing = prev.find(x => x.pid === p.id && x.vid === v.id);
+                    if (existing) {
+                        if (!manager.canSell(v, existing.q + 1)) {
+                            setError(`Stock insuffisant pour ${p.name}`);
+                            return prev;
+                        }
+                        return prev.map(x => (x.pid === p.id && x.vid === v.id) ? { ...x, q: x.q + 1 } : x);
+                    }
+                    const unitCost = roundTo(p.purchasePrice * v.coefficient);
+                    return [...prev, { pid: p.id, pname: p.name, vid: v.id, vlabel: v.label, price: v.price, coef: v.coefficient, q: 1, unitCost }];
+                });
+            };
+
+            const removeFromCart = (idx) => {
+                setCart(prev => prev.filter((_, i) => i !== idx));
+            };
+
+            const validate = () => {
+                setError('');
+                if (!cart.length) {
+                    setError('Panier vide');
+                    return;
+                }
+                if (payMethod !== 'credit' && roundTo(totalPaid) < roundTo(totalAmount)) {
+                    setError("Montant payé insuffisant");
+                    return;
+                }
+
+                // Vérifier stock avant finalisation
+                for (let item of cart) {
+                    const prod = products.find(x => x.id === item.pid);
+                    if (!prod) {
+                        setError(`Produit ${item.pid} introuvable`);
+                        return;
+                    }
+                    const manager = new StockManager(prod);
+                    if (!manager.canSell({ coefficient: item.coef }, item.q)) {
+                        setError(`Stock insuffisant pour ${item.pname}`);
+                        return;
+                    }
+                }
+
+                // Calcul des marges
+                const grossSubtotal = roundTo(cart.reduce((s, it) => s + it.price * it.q, 0)) || 1;
+                const items = cart.map(it => {
+                    const prod = products.find(x => x.id === it.pid);
+                    const itemGross = roundTo(it.price * it.q);
+                    const discountShare = roundTo(itemGross * discountVal / grossSubtotal);
+                    const itemNet = roundTo(itemGross - discountShare);
+                    const costBase = roundTo(it.unitCost * it.q);
+                    const profit = roundTo(itemNet - costBase);
+
+                    return {
+                        pid: it.pid,
+                        pname: it.pname,
+                        vid: it.vid,
+                        vlabel: it.vlabel,
+                        price: it.price,
+                        q: it.q,
+                        coef: it.coef,
+                        qtyBase: roundTo(it.coef * it.q),
+                        total: itemNet,
+                        costBase,
+                        profit
+                    };
+                });
+
+                const totalProfit = roundTo(items.reduce((s, x) => s + x.profit, 0));
+
+                const sale = {
+                    id: 'S-' + Date.now(),
+                    num: Math.floor(Math.random() * 1000000),
+                    date: new Date().toISOString(),
+                    customer: customer || null,
+                    customerId: customerId || null,
+                    items,
+                    subtotal: roundTo(subtotal),
+                    discount: roundTo(discountVal),
+                    total: roundTo(totalAmount),
+                    payMethod,
+                    received: roundTo(payMethod === 'cash' || payMethod === 'mixed' ? totalPaid : totalAmount),
+                    profit: totalProfit,
+                    status: 'active'
+                };
+
+                onSale(sale);
+                setCart([]);
+                setSearch('');
+                setCustomer('');
+                setCustomerId('');
+                setReceived('');
+                setMobileAmount('');
+                setDiscount('');
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 fade-in h-full">
+                    {/* Product List */}
+                    <div className="lg:col-span-2 flex flex-col gap-4">
+                        <div>
+                            <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tighter mb-4">Caisse (Ventes)</h2>
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="🔍 Rechercher produit ou code-barres..."
+                                className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-bold focus:border-blue-500 outline-none"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-1 overflow-y-auto custom-scroll">
+                            {filtered.map(p => (
+                                <div key={p.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                                    <h3 className="font-black text-sm text-slate-800 truncate">{p.name}</h3>
+                                    <p className="text-[10px] text-slate-500 mb-3">{p.baseUnit} • Stock: {roundTo(p.stock)}</p>
+                                    <div className="space-y-2">
+                                        {(p.variants || []).map((v, i) => (
+                                            <button
+                                                key={v.id}
+                                                onClick={() => addToCart(p, v)}
+                                                className="w-full py-2 px-2 bg-blue-600 text-white text-[9px] font-black rounded-lg hover:bg-blue-700 active:scale-95 transition-all"
+                                            >
+                                                {v.label} • {roundTo(v.price).toLocaleString()}F
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Cart Panel */}
+                    <div className="lg:col-span-1 flex flex-col gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 className="font-black text-lg text-slate-800">Panier</h3>
+
+                        {error && (
+                            <div className="p-3 bg-red-100 border border-red-300 text-red-700 text-xs font-bold rounded-lg">
+                                {error}
+                            </div>
+                        )}
+
+                        <div className="flex-1 space-y-2 overflow-y-auto custom-scroll">
+                            {cart.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-bold text-sm text-slate-800 truncate">{item.pname}</p>
+                                            <p className="text-[9px] text-slate-500">{item.vlabel}</p>
+                                        </div>
+                                        <button 
+                                            onClick={() => removeFromCart(idx)}
+                                            className="text-red-500 hover:text-red-700 font-bold"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                    <div className="flex justify-between text-[10px] mb-2">
+                                        <span>{roundTo(item.price).toLocaleString()}F</span>
+                                        <span className="font-bold">×{item.q}</span>
+                                    </div>
+                                    <div className="text-right font-black text-sm text-blue-600">
+                                        {roundTo(item.price * item.q).toLocaleString()}F
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="border-t border-slate-200 pt-4 space-y-3">
+                            <div className="text-[10px] space-y-1">
+                                <div className="flex justify-between">
+                                    <span>Sous-total:</span>
+                                    <span className="font-bold">{roundTo(subtotal).toLocaleString()}F</span>
+                                </div>
+                                <div>
+                                    <label className="text-slate-500">Remise:</label>
+                                    <input
+                                        type="number"
+                                        value={discount}
+                                        onChange={(e) => setDiscount(e.target.value)}
+                                        placeholder="0"
+                                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-blue-500 text-right font-bold"
+                                    />
+                                </div>
+                                <div className="flex justify-between font-black">
+                                    <span>TOTAL:</span>
+                                    <span className="text-lg">{roundTo(totalAmount).toLocaleString()}F</span>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <p className="text-[9px] font-black text-slate-500 uppercase">Mode de paiement:</p>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {['cash', 'mobile', 'credit'].map(method => (
+                                        <button
+                                            key={method}
+                                            onClick={() => setPayMethod(method)}
+                                            className={`py-2 rounded-lg font-bold text-[9px] uppercase ${
+                                                payMethod === method
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                            }`}
+                                        >
+                                            {method === 'cash' ? '💵' : method === 'mobile' ? '📱' : '🤝'}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {(payMethod === 'cash' || payMethod === 'mobile') && (
+                                <div className="space-y-2">
+                                    <input
+                                        type="number"
+                                        value={payMethod === 'cash' ? received : mobileAmount}
+                                        onChange={(e) => payMethod === 'cash' ? setReceived(e.target.value) : setMobileAmount(e.target.value)}
+                                        placeholder={payMethod === 'cash' ? "Montant reçu" : "Montant mobile"}
+                                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-blue-500 font-bold"
+                                    />
+                                    {payMethod === 'cash' && changeAmount > 0 && (
+                                        <div className="p-2 bg-emerald-100 border border-emerald-300 rounded-lg text-center">
+                                            <p className="text-[10px] font-bold text-emerald-700">Rendu: {roundTo(changeAmount).toLocaleString()}F</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            <button
+                                onClick={validate}
+                                disabled={!cart.length}
+                                className="w-full py-4 bg-emerald-600 text-white rounded-xl font-black uppercase text-sm hover:bg-emerald-700 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                ✓ Valider Vente
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // === RECEIPT MODAL ===
+        function ReceiptModal({ data, onClose, shop }) {
+            return (
+                <div className="receipt-modal-container fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[200] print:bg-white print:p-0 print:fixed print:inset-0">
+                    <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto print:max-h-full print:rounded-none print:shadow-none print:max-w-full receipt-content">
+                        <div className="p-6 space-y-4 text-center font-mono text-sm">
+                            {/* Header */}
+                            <div className="space-y-2 border-b border-black border-dashed pb-4">
+                                <h1 className="font-black text-lg uppercase leading-tight">{shop?.name || 'AZIZ-PRO'}</h1>
+                                <p className="text-[9px] font-bold uppercase tracking-tight">{shop?.address}</p>
+                                <p className="text-[11px] font-black">Tél: {shop?.phone}</p>
+                            </div>
+
+                            {/* Infos Ticket */}
+                            <div className="text-[10px] font-mono mb-4 border-b border-black border-dashed pb-2">
+                                <div className="flex justify-between uppercase"><span>N° Ticket :</span><b>#{data.num}</b></div>
+                                <div className="flex justify-between uppercase"><span>Date :</span><span>{new Date(data.date).toLocaleDateString('fr-FR')} {new Date(data.date).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})}</span></div>
+                                {data.customer && <div className="flex justify-between uppercase"><span>Client :</span><b>{data.customer}</b></div>}
+                                {data.sellerName && <div className="flex justify-between uppercase"><span>Caissier :</span><b>{data.sellerName}</b></div>}
+                            </div>
+
+                            {/* Articles */}
+                            <table className="w-full text-[10px] font-mono mb-4">
+                                <thead className="border-b border-black">
+                                    <tr className="text-left">
+                                        <th className="pb-1 uppercase">Art.</th>
+                                        <th className="pb-1 text-center">Qté</th>
+                                        <th className="pb-1 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-black divide-dotted">
+                                    {data.items.map((it, i) => (
+                                        <tr key={i}>
+                                            <td className="py-1">
+                                                <div className="font-bold uppercase leading-tight">{it.pname}</div>
+                                                <div className="text-[8px] italic">{it.vlabel} @ {roundTo(it.price).toLocaleString()}F</div>
+                                            </td>
+                                            <td className="py-1 text-center font-bold">x{it.q}</td>
+                                            <td className="py-1 text-right font-bold">{roundTo(it.total).toLocaleString()}F</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+
+                            {/* Totaux */}
+                            <div className="text-[10px] font-mono border-t-2 border-black pt-3 space-y-2">
+                                <div className="flex justify-between px-1">
+                                    <span className="uppercase">TOTAL BRUT :</span>
+                                    <span>{roundTo(data.subtotal).toLocaleString()} F</span>
+                                </div>
+                                
+                                {data.discount > 0 && (
+                                    <div className="flex justify-between font-black p-2 rounded-lg border-2 border-black/20 my-2 bg-slate-50">
+                                        <span className="uppercase font-bold">REMISE PORTÉE :</span>
+                                        <span className="font-black text-[12px]">-{roundTo(data.discount).toLocaleString()} F</span>
+                                    </div>
+                                )}
+
+                                <div className="flex justify-between font-black text-sm border-y-2 border-black py-3 uppercase bg-slate-100 px-2 shadow-inner">
+                                    <span>NET À PAYER :</span>
+                                    <span>{roundTo(data.total).toLocaleString()} F</span>
+                                </div>
+                                
+                                <div className="flex justify-between pt-1">
+                                    <span className="uppercase">Paiement :</span>
+                                    <b className="uppercase">{data.payMethod === 'cash' ? 'Espèces' : data.payMethod === 'mobile' ? 'Mobile' : 'Crédit'}</b>
+                                </div>
+
+                                {data.payMethod === 'cash' && data.received > data.total && (
+                                    <React.Fragment>
+                                        <div className="flex justify-between">
+                                            <span className="uppercase">Reçu :</span>
+                                            <span>{roundTo(data.received).toLocaleString()} F</span>
+                                        </div>
+                                        <div className="flex justify-between font-black">
+                                            <span className="uppercase">Rendu :</span>
+                                            <span>{roundTo(data.received - data.total).toLocaleString()} F</span>
+                                        </div>
+                                    </React.Fragment>
+                                )}
+                            </div>
+
+                            {/* Footer */}
+                            <div className="text-center mt-6 text-[9px] font-black uppercase italic leading-tight space-y-1">
+                                <p className="border-t border-black border-dashed pt-2">Repassez nous voir ! 🙏</p>
+                                <p>Al-Hamdoulillah ! Baraka Allahu Fikum</p>
+                                <p className="text-[8px] not-italic font-bold opacity-70">Logiciel par Aziz-Pro • Tél: 67 41 09 46</p>
+                            </div>
+                        </div>
+
+                        {/* Boutons Interface */}
+                        <div className="flex flex-col gap-2 p-6 print:hidden receipt-buttons">
+                            <button onClick={() => window.print()} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black flex items-center justify-center gap-3 text-xs uppercase shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                                <Icon name="printer" size={18} /> Imprimer Reçu
+                            </button>
+                            <button onClick={onClose} className="w-full py-3 bg-slate-100 text-slate-500 rounded-2xl font-black text-[10px] uppercase hover:bg-slate-200 transition-colors">Retour à la caisse</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // === STOCK COMPONENT ===
+        function Stock({ items, onAdd, onEdit, onDelete, onGoToSale, readOnly }) {
+            const [showModal, setShowModal] = useState(false);
+            const [editing, setEditing] = useState(null);
+            const [form, setForm] = useState({});
+            const [variants, setVariants] = useState([]);
+            const [search, setSearch] = useState('');
+
+            const openAdd = () => {
+                setEditing(null);
+                setForm({ name: '', category: 'Alimentaire', purchasePrice: 0, salePrice: 0, stock: 0, baseUnit: 'Unité', minStock: 5, barcode: '', expiryDate: '' });
+                setVariants([{ id: 'v1', label: 'Unité (Base)', coefficient: 1, price: 0 }]);
+                setShowModal(true);
+            };
+
+            const openEdit = (p) => {
+                setEditing(p);
+                setForm({ ...p, barcode: p.barcode || '', expiryDate: p.expiryDate || '' });
+                setVariants(p.variants || []);
+                setShowModal(true);
+            };
+
+            const save = () => {
+                if (!form.name || form.purchasePrice < 0 || form.salePrice < 0) {
+                    alert('Remplissez tous les champs obligatoires');
+                    return;
+                }
+
+                const product = {
+                    ...form,
+                    id: editing ? editing.id : Date.now().toString(),
+                    purchasePrice: Number(form.purchasePrice),
+                    salePrice: Number(form.salePrice),
+                    stock: Number(form.stock),
+                    minStock: Number(form.minStock || 5),
+                    variants: variants.map(v => ({ ...v, coefficient: Number(v.coefficient), price: Number(v.price) }))
+                };
+
+                if (editing) {
+                    onEdit(product);
+                } else {
+                    onAdd(product);
+                }
+                setShowModal(false);
+            };
+
+            const filtered = items.filter(p => {
+                const q = search.toLowerCase();
+                return !q || p.name.toLowerCase().includes(q) || (p.barcode||'').includes(q);
+            });
+
+            return (
+                <div className="space-y-6 fade-in">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Stock & Produits</h2>
+                        <button
+                            onClick={onGoToSale}
+                            className="px-4 py-3 bg-blue-600 text-white rounded-xl font-black text-xs uppercase flex items-center gap-2 hover:bg-blue-700"
+                        >
+                            <Icon name="shopping-cart" size={16} /> Aller à la caisse
+                        </button>
+                    </div>
+
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="🔍 Rechercher..."
+                        className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-bold focus:border-blue-500 outline-none"
+                    />
+
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                        <table className="w-full text-sm">
+                            <thead className="bg-slate-100 border-b border-slate-200">
+                                <tr>
+                                    <th className="px-6 py-3 text-left font-black text-slate-600 uppercase text-[10px]">Produit</th>
+                                    <th className="px-4 py-3 text-center font-black text-slate-600 uppercase text-[10px]">Stock</th>
+                                    <th className="px-4 py-3 text-right font-black text-slate-600 uppercase text-[10px]">Prix Achat</th>
+                                    <th className="px-4 py-3 text-right font-black text-slate-600 uppercase text-[10px]">Prix Vente</th>
+                                    <th className="px-4 py-3 text-center font-black text-slate-600 uppercase text-[10px]">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200">
+                                {filtered.map(p => {
+                                    const manager = new StockManager(p);
+                                    const breakdown = manager.getBreakdown();
+                                    const isLow = p.stock <= (p.minStock || 5);
+                                    
+                                    return (
+                                        <tr key={p.id} className={isLow ? 'bg-orange-50' : ''}>
+                                            <td className="px-6 py-4">
+                                                <div className="font-bold text-slate-800">{p.name}</div>
+                                                <div className="text-[10px] text-slate-500">{p.category} • {p.baseUnit}</div>
+                                                {isLow && <div className="text-[9px] font-black text-orange-600 mt-1">⚠️ Stock bas</div>}
+                                            </td>
+                                            <td className="px-4 py-4 text-center">
+                                                <div className="font-black">{breakdown.text}</div>
+                                            </td>
+                                            <td className="px-4 py-4 text-right font-bold">{roundTo(p.purchasePrice).toLocaleString()}F</td>
+                                            <td className="px-4 py-4 text-right font-bold">{roundTo(p.salePrice).toLocaleString()}F</td>
+                                            <td className="px-4 py-4 text-center flex gap-2 justify-center">
+                                                <button
+                                                    onClick={() => openEdit(p)}
+                                                    disabled={readOnly}
+                                                    className="p-2 hover:bg-blue-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    title="Modifier"
+                                                >
+                                                    <Icon name="edit" size={16} className="text-blue-600" />
+                                                </button>
+                                                <button
+                                                    onClick={() => onDelete(p.id)}
+                                                    disabled={readOnly}
+                                                    className="p-2 hover:bg-red-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    title="Supprimer"
+                                                >
+                                                    <Icon name="trash-2" size={16} className="text-red-600" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {!readOnly && (
+                        <button
+                            onClick={openAdd}
+                            className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase text-sm hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                        >
+                            <Icon name="plus" size={18} /> Ajouter Produit
+                        </button>
+                    )}
+
+                    {/* Modal */}
+                    {showModal && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                            <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+                                <h3 className="text-xl font-black uppercase mb-4">{editing ? 'Modifier Produit' : 'Ajouter Produit'}</h3>
+                                
+                                <div className="grid grid-cols-2 gap-4">
+                                    <input type="text" value={form.name || ''} onChange={e => setForm({...form, name: e.target.value})} placeholder="Nom du produit" className="col-span-2 p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="text" value={form.category || ''} onChange={e => setForm({...form, category: e.target.value})} placeholder="Catégorie" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="text" value={form.baseUnit || ''} onChange={e => setForm({...form, baseUnit: e.target.value})} placeholder="Unité de base" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="number" value={form.purchasePrice || 0} onChange={e => setForm({...form, purchasePrice: Number(e.target.value)})} placeholder="Prix d'achat" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="number" value={form.salePrice || 0} onChange={e => setForm({...form, salePrice: Number(e.target.value)})} placeholder="Prix de vente" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="number" value={form.stock || 0} onChange={e => setForm({...form, stock: Number(e.target.value)})} placeholder="Stock initial" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="number" value={form.minStock || 5} onChange={e => setForm({...form, minStock: Number(e.target.value)})} placeholder="Stock minimum" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="text" value={form.barcode || ''} onChange={e => setForm({...form, barcode: e.target.value})} placeholder="Code-barres" className="p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                    <input type="date" value={form.expiryDate || ''} onChange={e => setForm({...form, expiryDate: e.target.value})} className="col-span-2 p-3 border rounded-lg outline-none focus:border-blue-500" />
+                                </div>
+
+                                <div className="mt-4">
+                                    <h4 className="font-black text-sm mb-3">Variantes</h4>
+                                    <div className="space-y-2">
+                                        {variants.map((v, idx) => (
+                                            <div key={v.id} className="grid grid-cols-4 gap-2">
+                                                <input type="text" value={v.label} onChange={e => { const newV = [...variants]; newV[idx].label = e.target.value; setVariants(newV); }} placeholder="Label" className="p-2 border rounded text-sm outline-none focus:border-blue-500" />
+                                                <input type="number" value={v.coefficient} onChange={e => { const newV = [...variants]; newV[idx].coefficient = Number(e.target.value); setVariants(newV); }} placeholder="Coeff" className="p-2 border rounded text-sm outline-none focus:border-blue-500" />
+                                                <input type="number" value={v.price} onChange={e => { const newV = [...variants]; newV[idx].price = Number(e.target.value); setVariants(newV); }} placeholder="Prix" className="p-2 border rounded text-sm outline-none focus:border-blue-500" />
+                                                <button onClick={() => setVariants(variants.filter((_, i) => i !== idx))} className="p-2 bg-red-100 text-red-600 rounded font-bold">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button onClick={() => setVariants([...variants, { id: 'v' + Date.now(), label: '', coefficient: 1, price: 0 }])} className="mt-2 px-4 py-2 bg-slate-100 rounded font-bold text-sm">+ Variante</button>
+                                </div>
+
+                                <div className="flex gap-2 mt-6">
+                                    <button onClick={() => setShowModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-lg font-bold">Annuler</button>
+                                    <button onClick={save} className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold">Enregistrer</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ===== STUBS POUR LES AUTRES COMPOSANTS =====
+        // Pour que l'app fonctionne, on crée des composants minimaux
+
+        function FirstAdminSetup({ onComplete }) {
+            const [name, setName] = useState('');
+            const [username, setUsername] = useState('');
+            const [pwd, setPwd] = useState('');
+            
+            const submit = () => {
+                if (!name || !username || !pwd) return;
+                const user = {
+                    id: 'U-' + Date.now(),
+                    name,
+                    username: username.toLowerCase(),
+                    passwordHash: hashPwd(pwd),
+                    role: 'admin',
+                    permissions: ALL_PERMS,
+                    active: true,
+                    createdAt: new Date().toISOString()
+                };
+                onComplete(user);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
+                    <div className="bg-white rounded-3xl p-10 max-w-md w-full space-y-6">
+                        <h2 className="text-2xl font-black uppercase text-center">Créer Compte Admin</h2>
+                        <input value={name} onChange={e=>setName(e.target.value)} placeholder="Nom complet" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <input value={username} onChange={e=>setUsername(e.target.value)} placeholder="Identifiant" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <input type="password" value={pwd} onChange={e=>setPwd(e.target.value)} placeholder="Mot de passe" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <button onClick={submit} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase">Créer</button>
+                    </div>
+                </div>
+            );
+        }
+
+        function AuthScreen({ users, onLogin, shop }) {
+            const [username, setUsername] = useState('');
+            const [pwd, setPwd] = useState('');
+            const [err, setErr] = useState('');
+
+            const submit = () => {
+                setErr('');
+                const u = users.find(x => x.username === username.toLowerCase() && x.active !== false);
+                if (!u) return setErr("Identifiant introuvable");
+                if (u.passwordHash !== hashPwd(pwd)) return setErr("Mot de passe incorrect");
+                onLogin(u);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
+                    <div className="bg-white rounded-3xl p-10 max-w-md w-full space-y-6">
+                        <h2 className="text-2xl font-black uppercase text-center">{shop?.name}</h2>
+                        <input value={username} onChange={e=>setUsername(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder="Identifiant" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <input type="password" value={pwd} onChange={e=>setPwd(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder="Mot de passe" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        {err && <p className="text-red-500 text-center text-sm font-bold">{err}</p>}
+                        <button onClick={submit} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase">Connexion</button>
+                    </div>
+                </div>
+            );
+        }
+
+        function ShopSetup({ onComplete, storage }) {
+            const [name, setName] = useState('');
+            const [phone, setPhone] = useState('');
+            const [address, setAddress] = useState('');
+
+            const submit = () => {
+                if (!name) return alert('Nom obligatoire');
+                const shop = {
+                    id: 'SH-' + Date.now(),
+                    name,
+                    phone,
+                    address,
+                    logo: null,
+                    createdAt: new Date().toISOString()
+                };
+                onComplete(shop);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
+                    <div className="bg-white rounded-3xl p-10 max-w-md w-full space-y-6">
+                        <h2 className="text-2xl font-black uppercase text-center">Configurer Boutique</h2>
+                        <input value={name} onChange={e=>setName(e.target.value)} placeholder="Nom de la boutique" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Téléphone" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <input value={address} onChange={e=>setAddress(e.target.value)} placeholder="Adresse" className="w-full p-4 border rounded-2xl outline-none focus:border-blue-500" />
+                        <button onClick={submit} className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase">Commencer</button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Stubs pour les autres composants
+        function History() { return <div className="p-8">Historique (à implémenter)</div>; }
+        function Suppliers() { return <div className="p-8">Fournisseurs (à implémenter)</div>; }
+        function Expenses() { return <div className="p-8">Dépenses (à implémenter)</div>; }
+        function Debt() { return <div className="p-8">Dettes (à implémenter)</div>; }
+        function Customers() { return <div className="p-8">Clients (à implémenter)</div>; }
+        function Reports() { return <div className="p-8">Rapports (à implémenter)</div>; }
+        function ActivityLogs() { return <div className="p-8">Activité (à implémenter)</div>; }
+        function AuditLog() { return <div className="p-8">Audit (à implémenter)</div>; }
+        function EmployeeManager() { return <div className="p-8">Employés (à implémenter)</div>; }
+        function Settings() { return <div className="p-8">Paramètres (à implémenter)</div>; }
+
+        // Render App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
